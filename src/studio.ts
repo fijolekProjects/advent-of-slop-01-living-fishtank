@@ -3,6 +3,7 @@ import type { Creations, Drawing } from './creations';
 const key = 'living-fishtank:drawings:v1';
 const icons = {
   pencil: 'M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1z M14 6l4 4 M4 16l4 4',
+  fin: 'M2 18q3-2 5 0t5 0t5 0t5 0 M5 15Q9 11 8 4Q16 6 19 15',
   fish: 'M3 12Q11 1 18 12Q11 23 3 12ZM18 12l4-5v10z M8 11v.5',
   close: 'M6 6l12 12M18 6 6 18',
   undo: 'M9 5l-6 6 6 6M4 11h10q7 0 7 8',
@@ -17,9 +18,10 @@ const svg = (k: keyof typeof icons) =>
 const iconButton = (k: keyof typeof icons, title: string) =>
   `<button id="${k}" type="button" class="icon" title="${title}" aria-label="${title}">${svg(k)}</button>`;
 const markup = `
-<nav id="dock" aria-label="Fish studio">
+<nav id="dock" aria-label="Aquarium controls">
   <button class="primary" id="draw">${svg('pencil')} Draw a fish</button>
   <button id="collection">${svg('fish')} My fish <small id="total">0</small></button>
+  <button id="feedShark">${svg('fin')} <span aria-live="polite">Feed shark</span></button>
 </nav>
 <dialog id="studio" aria-labelledby="heading">
  <header><h2 id="heading">Draw a fish</h2>${iconButton('close', 'Close')}</header>

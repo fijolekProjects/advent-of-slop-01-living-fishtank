@@ -14,7 +14,18 @@ const grain = new T.DataTexture(bytes, 256, 256, T.RGFormat);
 grain.magFilter = grain.minFilter = T.LinearFilter;
 grain.wrapS = grain.wrapT = T.RepeatWrapping;
 grain.needsUpdate = true;
-const common = { time, crop, screen, plate, grain: { value: grain } };
+export const feeding = {
+  jaw: { value: 0 },
+  vent: { value: 0 },
+  upright: { value: 0 },
+  strength: { value: 0 },
+  seconds: { value: 0 },
+  flow: { value: 0 },
+  pixelScale: { value: 1 },
+  lips: { value: new T.Vector3() },
+  ripple: { value: new T.Vector3() },
+};
+const common = { ...feeding, time, crop, screen, plate, grain: { value: grain } };
 
 export function setView(w: number, h: number) {
   screen.value.set(w, h);
@@ -39,13 +50,21 @@ export const backdrop = new T.Mesh(
     fragmentShader:
       water +
       `
+  uniform vec3 ripple;
+  uniform float seconds,strength,jaw;
   void main(){
     vec2 p=coord();
     float t=time*.36;
     float wave=sin(p.x*71.+t*2.+3.*sin(p.y*81.-t))+cos(p.y*207.+p.x*105.+t*3.);
     vec2 uv=p;
     uv.y+=wave*.0016*smoothstep(.72,.93,p.y)*(1.-smoothstep(.91,.935,p.y));
+    vec2 offset=(gl_FragCoord.xy/screen-.5-.5*ripple.xy)*vec2(screen.x/screen.y,2.9);
+    float radial=length(offset);
+    float crest=strength*exp(-radial*9.)*smoothstep(.72,.86,p.y)*(1.-smoothstep(.90,.934,p.y));
+    float ring=sin(radial*196.-seconds*8.+wave*2.7);
+    uv.y+=crest*ring*.002;
     vec3 col=texture2D(plate,uv).rgb;
+    col+=vec3(.39,.75,.9)*crest*(.07+jaw*.23)*max(0.,ring);
     float a=uv.x*30.-uv.y*5.;
     col*=1.+(.05*sin(a+t)+.035*sin(a*2.7-t*.7)+.035*wave*smoothstep(.77,1.,p.y))*smoothstep(.18,.87,p.y);
     gl_FragColor=vec4(col,1.);
@@ -60,7 +79,7 @@ backdrop.renderOrder = -100;
 // All three meshes face local -X. A travelling wave grows from the spine
 // to the tail. Banking and pitching are applied by the parent transform.
 const vertexShader = `
-uniform float time,phase,turn;
+uniform float time,phase,turn,jaw,vent,upright;
 varying vec3 world,n,rest;
 varying float variation;
 varying vec2 tex;
@@ -72,12 +91,24 @@ void main(){
   variation=1.;
   #ifdef SHARK
     float u=clamp(.5+p.x/11.7,0.,1.);
+    // The exported shark has separate upper and lower lip surfaces.
+    // Taper the displacement behind the hinge so the eyes stay fixed.
+    float hinge=exp(-pow(u/.066,2.));
+    float lower=1.-smoothstep(-.16,.01,p.y);
+    float opening=hinge*(jaw*1.45-.53*upright);
+    p.y+=opening*(.58*p.y-.46*lower+.12);
+    p.x+=.37*hinge*upright*min(1.,p.z*p.z);
+    p.z*=1.+.055*vent*smoothstep(.08,.15,u)*(1.-smoothstep(.23,.32,u));
+    float twist=-upright*.53*sin(3.55*u);
+    mat2 bank=mat2(cos(twist),-sin(twist),sin(twist),cos(twist));
+    p.yz=bank*p.yz;
+    normalLocal.yz=bank*normalLocal.yz;
     float a=phase-5.22*u;
-    float s=.068+.84*u*u*u;
+    float s=.068+.84*u*u*u+.48*upright*u*u;
     // Bend along a circular spine, preserving body length through turns.
     float arc=turn*p.x;
     float dz=s*sin(a)+p.x*arc*(.5-arc*arc/24.);
-    float slope=(2.52*u*u*sin(a)-5.22*s*cos(a))/11.7+turn*p.x;
+    float slope=((2.52*u*u+.96*upright*u)*sin(a)-5.22*s*cos(a))/11.7+turn*p.x;
     p.x=p.x*(1.-arc*arc/6.+arc*arc*arc*arc/120.)-slope*p.z*.87;
     p.z*=cos(arc);
     p.z+=dz;
@@ -118,6 +149,7 @@ const fragmentShader =
   water +
   `
 uniform sampler2D skin;
+uniform float upright;
 float noise3(vec3 p){
   vec3 i=floor(p),f=fract(p);
   f=f*f*(3.-2.*f);
@@ -163,6 +195,7 @@ void main(){
     col=pigment*(bounced+vec3(.38,1.03,1.18)*(up*.8+high*.6+caustic));
     col+=vec3(.045,.38,.55)*(rim*(.04+up*.34)+high*.38);
     #ifdef SHARK
+      col+=upright*vec3(.08,.34,.49)*pigment*(.45+.55*abs(N.z));
       // Pale spots retain contrast in raking light on the flanks.
       col+=vec3(.16,.33,.31)*smoothstep(.085,.42,pigment.b)*smoothstep(-.4,.15,rest.y)*(.32+.68*up);
     #endif

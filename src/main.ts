@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { Creations } from './creations';
+import { SurfaceFeed } from './feeding';
 import { studio } from './studio';
 import { Gallery } from './gallery';
 import { animal, backdrop, setView, time, motes } from './water';
@@ -151,6 +152,7 @@ async function start() {
   });
   const gallery = new Gallery(scene);
   studio(creations);
+  const show = new SurfaceFeed(scene, giants[0]!);
   let last = performance.now();
   renderer.setAnimationLoop((now) => {
     const dt = Math.max(0, Math.min(0.066, (now - last) / 1000));
@@ -168,10 +170,17 @@ async function start() {
     }
     time.value += dt;
     drift(dt, shoal, giants[0]!);
-    giants.forEach((g) => g.update(dt, meal, camera.aspect));
+    giants.forEach((g) => g.update(dt, show.active && !g.id ? undefined : meal, camera.aspect));
+    show.update(dt, camera, resolution.y);
     shoal.update(dt, giants, meal);
     creations.update(dt, meal, camera.aspect, giants);
-    gallery.update(time.value, dt, giants[0]!.body.group.position, meal, camera.aspect);
+    gallery.update(
+      time.value,
+      dt,
+      giants[0]!.body.group.position,
+      show.active && show.focus.age > 0 ? show.focus : meal,
+      camera.aspect,
+    );
     renderer.render(scene, camera);
     canvas.dataset.state = meal ? 'feeding' : 'swimming';
   });

@@ -470,3 +470,45 @@ main > canvas {
     margin-top: 6px;
   }
 }
+#dock #feedShark:disabled {
+  opacity: 1;
+  color: var(--foam);
+  cursor: progress;
+  background: #073448e6;
+}
+#dock #feedShark span {
+  min-width: 5.4em;
+}
+@media (max-width: 1110px) {
+  #dock {
+    top: auto;
+    bottom: max(15px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    gap: 5px;
+    font-size: 13px;
+  }
+  #dock button {
+    padding: 0 10px;
+    gap: 5px;
+    min-height: 44px;
+  }
+  #hint {
+    top: 39px;
+    left: 12px;
+  }
+}
+@media (max-width: 400px) {
+  #dock button {
+    padding: 0 8px;
+  }
+  #dock #collection svg {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  #dock svg {
+    display: none;
+  }
+}
