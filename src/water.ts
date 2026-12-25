@@ -69,9 +69,12 @@ export const backdrop = new T.Mesh(
       float broken=radial*123.-seconds*5.+wave*3.1+chop.r*8.+sin(offset.x*138.+seconds*2.);
       ring=sin(broken)*(.14+.53*chop.g)+.24*sin(broken*1.63+offset.x*53.);
     }
-    uv.y+=crest*ring*.007;
+    uv.y+=crest*ring*.005;
+    vec2 eddy=offset*vec2(.4,.68)+vec2(.041,-.052)*seconds;
+    float froth=texture2D(grain,eddy).r*texture2D(grain,eddy*2.7+seconds*.027).g;
+    uv.x+=crest*(froth-.25)*.008;
     vec3 col=texture2D(plate,uv).rgb;
-    col+=vec3(.39,.75,.9)*crest*(.14+jaw*.49)*max(0.,ring);
+    col+=vec3(.39,.75,.9)*crest*(.13+jaw*.42)*(max(0.,ring)+2.4*smoothstep(.22,.74,froth));
     float a=uv.x*30.-uv.y*5.;
     col*=1.+(.05*sin(a+t)+.035*sin(a*2.7-t*.7)+.035*wave*smoothstep(.77,1.,p.y))*smoothstep(.18,.87,p.y);
     gl_FragColor=vec4(col,1.);
@@ -121,6 +124,10 @@ void main(){
     vec2 snout=vec2(p.x+4.4,p.z);
     p.xz=mat2(cos(face),-sin(face),sin(face),cos(face))*snout-vec2(4.4,0.);
     normalLocal.xz=mat2(cos(face),-sin(face),sin(face),cos(face))*normalLocal.xz;
+    // Retract the lip as the lower jaw rotates back and down.
+    float lip=lower*jaw*(1.-smoothstep(.0,.046,u));
+    p.x+=.22*lip;
+    p.y+=.105*lip-.085*jaw*lower*cheek;
     p.z*=1.+muzzle*.09;
     normalLocal.x+=lower*swallow*throat*(u-.115)*9.;
     p.z*=1.+.111*vent*smoothstep(.08,.15,u)*(1.-smoothstep(.23,.32,u));
@@ -129,7 +136,7 @@ void main(){
     p.y+=flex*x*x;
     normalLocal.x-=normalLocal.y*flex*x*.342;
     float fin=max(0.,abs(p.z)-1.04);
-    p.y+=upright*fin*(.25*sin(phase*1.16-1.4*fin)+.18*vent);
+    p.y+=upright*fin*(.25*sin(phase*1.16-1.4*fin)+.24*vent-.16*jaw);
     float twist=-upright*(.53*sin(3.55*u)+.27*sin(phase-4.1*u)*u);
     mat2 bank=mat2(cos(twist),-sin(twist),sin(twist),cos(twist));
     p.yz=bank*p.yz;
@@ -261,7 +268,8 @@ void main(){
   #endif
   #ifdef SHARK
     float inside=(1.-smoothstep(-5.3,-4.75,rest.x))*(1.-smoothstep(.59,.91,abs(rest.z)))*(1.-smoothstep(.15,.26,abs(rest.y+.07)));
-    col*=1.-upright*inside*.86;
+    float rimShade=1.-smoothstep(-5.84,-5.24,rest.x);
+    col*=1.-upright*max(.89*inside,.47*rimShade);
     // Filter the flank through the same blue light as the gallery plate.
     float wash=smoothstep(2.,10.,world.y);
     col+=upright*(1.-.86*inside)*(vec3(.001,.061,.126)+wash*vec3(.003,.051,.096));

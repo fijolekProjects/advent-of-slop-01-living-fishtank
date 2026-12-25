@@ -72,15 +72,19 @@ export class Giant {
       const depth = [0, 6.15, 4.7, 5.1][i]!;
       const dir = i === 3 ? -1 : 1;
       // The foreground manta slows and banks deeper as the shark rises.
-      const yieldToShark = i === 1 ? feeding.upright.value : 0;
+      const yieldToShark = i === 2 ? 0 : feeding.upright.value;
       this.angle +=
-        ((1 - 0.68 * yieldToShark) * (dir * dt * (0.61 + 0.09 * i))) /
+        ((1 - (i === 1 ? 0.79 : 0.61) * yieldToShark) * (dir * dt * (0.61 + 0.09 * i))) /
         Math.hypot(rx * cos(a), depth * sin(a));
       this.phase += dt * (1.14 + 0.15 * i + 0.1 * sin(0.5 * t + i));
       const yaw = Math.atan2(-depth * sin(a) * dir, rx * cos(a) * dir);
       // Keep the low mantas below the silhouette on the far sweep.
       const y = [0, 2.95, 4.07, 8.5][i]! + 0.32 * sin(1.7 * a + i * 2.7 - 2.6) + 0.18 * sin(t * 0.38 + i);
-      group.position.set(center - rx * sin(a), y, -2.7 - i * 1.58 + depth * cos(a) - 3.4 * yieldToShark);
+      group.position.set(
+        center - rx * sin(a) + yieldToShark * mobile * (i === 1 ? 1.55 : 2.68),
+        y,
+        -2.7 - i * 1.58 + depth * cos(a) - 3.4 * yieldToShark,
+      );
       group.scale.setScalar([0, 1.4, 1.22, 1.48][i]! * mobile);
       group.rotation.set(
         0.205 * sin(a * 2 + i) - 0.09 * dir,

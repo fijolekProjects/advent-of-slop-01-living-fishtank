@@ -177,9 +177,9 @@ export class SurfaceFeed {
     const lean = clamp(camera.aspect * 0.19, 0.195, 0.34) + room * sway;
     const top = 2.4 + halfHeight * 1.168;
     this.target.set(
-      room * (0.21 * sin(t * 0.91) + sway * 3.5),
-      top - 5.85 * scale * cos(lean) + 0.11 * jaw - 0.14 * vent,
-      depth + 0.36 * cos(t * 0.85),
+      room * (0.32 * sin(t * 0.91) + sway * 3.5 - 0.17 * jaw),
+      top - 5.85 * scale * cos(lean) + 0.14 * jaw - 0.21 * vent,
+      depth + 0.48 * cos(t * 0.85) - 0.18 * vent,
     );
     // Unwrap both bearings before interpolation to avoid a spin at ±pi.
     const bearing = atan2(-1 - this.from.z, this.from.x);
@@ -187,7 +187,7 @@ export class SurfaceFeed {
     const yaw = lerp(this.startYaw, approachYaw, smoothstep(this.age, 0, this.approach * 0.53));
     const facing = lerp(yaw, angleMix(approachYaw, 0.12, 1) + 0.22 * sin(t * 1.13), climb);
     const tilt = lerp(this.startPitch, lean - Math.PI / 2, climb) + 0.13 * sin(Math.PI * leave);
-    const roll = lerp(this.startRoll, 0.017 + 0.16 * sin(t * 1.33 + 0.5), climb);
+    const roll = lerp(this.startRoll, 0.017 + 0.16 * sin(t * 1.33 + 0.5) + 0.069 * vent, climb);
     const out = group.rotation;
     group.rotation.set(
       angleMix(roll, out.x, leave),
