@@ -152,6 +152,9 @@ async function start() {
   });
   const gallery = new Gallery(scene);
   studio(creations);
+  const exhibit = document.querySelector<HTMLDetailsElement>('#exhibit')!;
+  document.querySelector('#dock')!.addEventListener('click', () => (exhibit.open = false));
+  canvas.addEventListener('pointerdown', () => (exhibit.open = false));
   const show = new SurfaceFeed(scene, giants[0]!);
   let last = performance.now();
   renderer.setAnimationLoop((now) => {

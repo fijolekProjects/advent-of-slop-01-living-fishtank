@@ -512,3 +512,124 @@ main > canvas {
     display: none;
   }
 }
+
+#exhibit {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 16px;
+  width: min(278px, calc(100vw - 32px));
+  border: 1px solid #c1eaff36;
+  border-radius: 16px;
+  background: linear-gradient(112deg, #061e32ed, #04182ac9);
+  color: #f3fcff;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 4px 18px #00162735;
+}
+#exhibit summary {
+  list-style: none;
+  position: relative;
+  cursor: pointer;
+  padding: 11px 14px;
+  border-radius: inherit;
+}
+#exhibit summary::-webkit-details-marker {
+  display: none;
+}
+#exhibit summary > span {
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: #96efde;
+  font-size: 10px;
+  font-weight: 650;
+}
+#exhibit strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 15px;
+  font-weight: 600;
+}
+#exhibit strong span {
+  color: #b4d2de;
+  font-size: 13px;
+  font-weight: 500;
+  margin-left: 4px;
+}
+#exhibit summary svg {
+  position: absolute;
+  right: 13px;
+  top: calc(50% - 10px);
+  color: #abdfec;
+}
+#exhibit summary:hover svg,
+#exhibit[open] svg {
+  color: #8af3d9;
+  fill: #8af3d925;
+}
+#exhibit p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #d4e9f2;
+  margin: 0 15px 9px;
+}
+#exhibit a {
+  display: inline-block;
+  margin: 0 15px 14px;
+  color: #8af3d9;
+  font-size: 13px;
+  text-underline-offset: 3px;
+}
+@media (max-width: 1110px) {
+  #exhibit {
+    bottom: calc(max(15px, env(safe-area-inset-bottom)) + 54px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #exhibit summary {
+    padding-block: 8px;
+  }
+}
+@media (max-height: 500px) {
+  #exhibit {
+    bottom: 8px;
+    left: 8px;
+    transform: none;
+    width: 222px;
+    max-height: 70vh;
+    overflow: auto;
+  }
+  #exhibit summary > span {
+    font-size: 9px;
+    letter-spacing: 0.06em;
+  }
+  #exhibit strong {
+    font-size: 13px;
+  }
+  #exhibit summary svg {
+    right: 5px;
+    width: 16px;
+  }
+  #dock {
+    left: auto;
+    right: 8px;
+    transform: none;
+    bottom: 8px;
+  }
+}
+@media (max-height: 500px) and (max-width: 620px) {
+  #exhibit {
+    bottom: 61px;
+  }
+}
+@media (max-width: 1110px) and (min-height: 501px) {
+  #exhibit summary > span {
+    font-size: 11px;
+    letter-spacing: 0.085em;
+  }
+  #hint {
+    top: max(45px, 7.5vh);
+  }
+  #notice {
+    bottom: max(19%, calc(131px + env(safe-area-inset-bottom)));
+  }
+}

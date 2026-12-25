@@ -16,6 +16,8 @@ The shark’s jaw and gills move with each gulp. The krill particles accelerate 
 
 ## Sources
 
+- The exhibit label uses [Churaumi’s measurements of Jinta](https://www.churaumi.okinawa/sp/en/faq/) and [NOAA’s guide to fish](https://www.fisheries.noaa.gov/national/outreach-and-education/fun-facts-about-fascinating-fish).
+
 - Churaumi’s [whale shark guide](https://churaumi.okinawa/sp/en/fishbook/00000510/) and [feeding diagram](https://churaumi.okinawa/ba/userfiles/files/topics/202502_zinbezamenoesanotabekata.pdf) informed the vertical feeding pose and filtering cycle. The timing is an artistic interpretation.
 - [Okinawa Churaumi Aquarium’s Kuroshio Sea](https://churaumi.okinawa/sp/en/area/the-kuroshio/kuroshio/) inspired the gallery and tank. The scene is an artistic interpretation.
 - [Mint whale shark](https://mint.gg/free-3d-models/whale-shark) (CC0), adapted with custom markings, eyes and gills.
