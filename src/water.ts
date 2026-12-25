@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 export const time = { value: 0 };
 const crop = { value: new T.Vector2() };
 const screen = { value: new T.Vector2() };
-const plate = { value: new T.TextureLoader().load('./kuroshio.webp') };
+const plate = { value: new T.TextureLoader().load('./gallery.webp') };
 plate.value.colorSpace = T.SRGBColorSpace;
 // Tiled noise, with the next Z slice in the second channel.
 const bytes = new Uint8Array(256 * 256 * 2);

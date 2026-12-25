@@ -6,7 +6,7 @@ Click or tap the water to drop food. With the aquarium focused, press Enter or S
 
 ## How it was made
 
-GPT-6 in Codex generated the Blender scene and built the TypeScript and Three.js simulation. The exact token count was unavailable. Blender Cycles rendered the tank and visitors. The browser animates the animals in 3D with traveling body waves, banking turns, flexible fins, depth haze and moving light. Six schools of fish steer toward their neighbors, avoid larger swimmers and compete for food.
+GPT-6 in Codex generated the Blender scene and built the TypeScript and Three.js simulation. The exact token count was unavailable. Blender Cycles rendered the water, rocks and gallery railing. The visitors are articulated 3D figures. They track the shark, react to feeding, take photos and walk past the glass. The browser animates the animals in 3D with traveling body waves, banking turns, flexible fins, depth haze and moving light. Six schools of fish steer toward their neighbors, avoid larger swimmers and compete for food.
 
 ## Sources
 

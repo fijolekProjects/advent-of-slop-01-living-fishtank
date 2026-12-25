@@ -1,8 +1,9 @@
 import * as T from 'three';
+import { Gallery } from './gallery';
 import { animal, backdrop, setView, time, motes } from './water';
 import { Giant, Shoal, type Meal } from './swim';
 
-document.body.style.background = 'center / cover url(./kuroshio.webp)';
+document.body.style.background = 'center / cover url(./gallery.webp)';
 const canvas = document.querySelector('canvas')!;
 const hint = document.querySelector('#hint')!;
 const status = document.querySelector('#status')!;
@@ -143,6 +144,7 @@ async function start() {
     scene.add(group);
     return new Giant({ ...body, group, pose }, i);
   });
+  const gallery = new Gallery(scene);
   let last = performance.now();
   renderer.setAnimationLoop((now) => {
     const dt = Math.max(0, Math.min(0.066, (now - last) / 1000));
@@ -162,6 +164,7 @@ async function start() {
     drift(dt, shoal, giants[0]!);
     giants.forEach((g) => g.update(dt, meal, camera.aspect));
     shoal.update(dt, giants, meal);
+    gallery.update(time.value, dt, giants[0]!.body.group.position, meal, camera.aspect);
     renderer.render(scene, camera);
     canvas.dataset.state = meal ? 'feeding' : 'swimming';
   });
