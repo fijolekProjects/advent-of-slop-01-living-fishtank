@@ -151,8 +151,8 @@ export class SurfaceFeed {
       swallow = 0;
     for (const [i, [start, length, gape]] of gulps.entries()) {
       const u = (t - start) / length;
-      jaw += gape * smoothstep(u, 0, 0.43) * (1 - smoothstep(u, 0.64, 1));
-      vent += smoothstep(u, 0.72, 1.02) * (1 - smoothstep(u, 1.02, 1.43));
+      jaw += gape * smoothstep(u, 0, 0.43) * (1 - smoothstep(u, 0.56, 1.16));
+      vent += smoothstep(u, 0.82, 1.12) * (1 - smoothstep(u, 1.12, 1.49));
       feeding.portion.value.setComponent(i, u);
       swallow += gape * smoothstep(u, 0.36, 0.83) * (1 - smoothstep(u, 0.89, 1.35));
     }

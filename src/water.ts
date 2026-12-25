@@ -105,7 +105,7 @@ void main(){
     // Taper the displacement behind the hinge so the eyes stay fixed.
     float hinge=1.-smoothstep(.009,.098,u);
     float lower=1.-smoothstep(-.16,.01,p.y);
-    float opening=hinge*(jaw*1.17-.48*upright);
+    float opening=hinge*(jaw*.89-.47*upright);
     p.y+=opening*(.48*p.y-.36*lower+.11);
     // Round the lip and carry the gulp down the underside to the gills.
     float throat=exp(-pow(abs(u-.115)/.077,2.));
@@ -115,19 +115,26 @@ void main(){
     // Flatten the rounded front of the broad rostrum in profile.
     float muzzle=upright*(1.-smoothstep(.02,.112,u));
     p.x+=muzzle*(.09-.13*(p.x+5.85)+.07*abs(p.y)+.16*p.z*p.z);
-    p.y+=muzzle*(.13*tanh(8.*(position.y+.09))-.04);
+    p.y+=muzzle*(.058*tanh(8.*(position.y+.09))-.015);
     // Keep the cheeks full as the jaws meet. Turn the head slightly
     // toward the gallery, so the mouth has visible depth on intake.
     p.y+=cheek*upright*(.13-.19*lower);
     p.x+=muzzle*(.13*abs(p.y)-.09*p.z*p.z);
-    float face=upright*(.25+.095*jaw)*(1.-smoothstep(.06,.32,u));
+    // Close the original model's open gape along a curved seam.
+    float seal=muzzle*(1.-jaw);
+    float seam=-.05+.078*p.z*p.z;
+    float height=position.y+.053;
+    float closed=seam+sign(height)*max(0.,abs(height)-.23)*1.6;
+    p.y=mix(p.y,closed,seal);
+    p.x=mix(p.x,-5.58+.91*p.y*p.y+.45*p.z*p.z+(p.x+5.85)*.43,seal);
+    float face=upright*(.015+.345*jaw)*(1.-smoothstep(.06,.32,u));
     vec2 snout=vec2(p.x+4.4,p.z);
     p.xz=mat2(cos(face),-sin(face),sin(face),cos(face))*snout-vec2(4.4,0.);
     normalLocal.xz=mat2(cos(face),-sin(face),sin(face),cos(face))*normalLocal.xz;
     // Retract the lip as the lower jaw rotates back and down.
     float lip=lower*jaw*(1.-smoothstep(.0,.046,u));
-    p.x+=.22*lip;
-    p.y+=.105*lip-.085*jaw*lower*cheek;
+    p.x+=.051*lip;
+    p.y+=.145*lip-.12*jaw*lower*cheek;
     p.z*=1.+muzzle*.09;
     normalLocal.x+=lower*swallow*throat*(u-.115)*9.;
     p.z*=1.+.111*vent*smoothstep(.08,.15,u)*(1.-smoothstep(.23,.32,u));
