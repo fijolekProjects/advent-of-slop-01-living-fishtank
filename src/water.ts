@@ -66,12 +66,12 @@ export const backdrop = new T.Mesh(
     float ring=0.;
     if(crest>.003){
       vec2 chop=texture2D(grain,offset*.28+vec2(.02,-.008)*seconds).rg;
-      float broken=radial*178.-seconds*7.+wave*2.7+chop.r*3.;
+      float broken=radial*123.-seconds*5.+wave*3.1+chop.r*8.+sin(offset.x*138.+seconds*2.);
       ring=sin(broken)*(.14+.53*chop.g)+.24*sin(broken*1.63+offset.x*53.);
     }
     uv.y+=crest*ring*.007;
     vec3 col=texture2D(plate,uv).rgb;
-    col+=vec3(.39,.75,.9)*crest*(.22+jaw*.58)*max(0.,ring);
+    col+=vec3(.39,.75,.9)*crest*(.14+jaw*.49)*max(0.,ring);
     float a=uv.x*30.-uv.y*5.;
     col*=1.+(.05*sin(a+t)+.035*sin(a*2.7-t*.7)+.035*wave*smoothstep(.77,1.,p.y))*smoothstep(.18,.87,p.y);
     gl_FragColor=vec4(col,1.);
@@ -102,8 +102,8 @@ void main(){
     // Taper the displacement behind the hinge so the eyes stay fixed.
     float hinge=1.-smoothstep(.009,.098,u);
     float lower=1.-smoothstep(-.16,.01,p.y);
-    float opening=hinge*(jaw*1.33-.39*upright);
-    p.y+=opening*(.58*p.y-.46*lower+.12);
+    float opening=hinge*(jaw*1.17-.48*upright);
+    p.y+=opening*(.48*p.y-.36*lower+.11);
     // Round the lip and carry the gulp down the underside to the gills.
     float throat=exp(-pow(abs(u-.115)/.077,2.));
     float cheek=exp(-pow(abs(u-.045)/.035,2.));
@@ -112,7 +112,15 @@ void main(){
     // Flatten the rounded front of the broad rostrum in profile.
     float muzzle=upright*(1.-smoothstep(.02,.112,u));
     p.x+=muzzle*(.09-.13*(p.x+5.85)+.07*abs(p.y)+.16*p.z*p.z);
-    p.y+=muzzle*.082*tanh(10.*(position.y+.09));
+    p.y+=muzzle*(.13*tanh(8.*(position.y+.09))-.04);
+    // Keep the cheeks full as the jaws meet. Turn the head slightly
+    // toward the gallery, so the mouth has visible depth on intake.
+    p.y+=cheek*upright*(.13-.19*lower);
+    p.x+=muzzle*(.13*abs(p.y)-.09*p.z*p.z);
+    float face=upright*(.25+.095*jaw)*(1.-smoothstep(.06,.32,u));
+    vec2 snout=vec2(p.x+4.4,p.z);
+    p.xz=mat2(cos(face),-sin(face),sin(face),cos(face))*snout-vec2(4.4,0.);
+    normalLocal.xz=mat2(cos(face),-sin(face),sin(face),cos(face))*normalLocal.xz;
     p.z*=1.+muzzle*.09;
     normalLocal.x+=lower*swallow*throat*(u-.115)*9.;
     p.z*=1.+.111*vent*smoothstep(.08,.15,u)*(1.-smoothstep(.23,.32,u));
@@ -252,9 +260,11 @@ void main(){
     veil+=.045*(1.-veil);
   #endif
   #ifdef SHARK
+    float inside=(1.-smoothstep(-5.3,-4.75,rest.x))*(1.-smoothstep(.59,.91,abs(rest.z)))*(1.-smoothstep(.15,.26,abs(rest.y+.07)));
+    col*=1.-upright*inside*.86;
     // Filter the flank through the same blue light as the gallery plate.
     float wash=smoothstep(2.,10.,world.y);
-    col+=upright*(vec3(.001,.061,.126)+wash*vec3(.003,.051,.096));
+    col+=upright*(1.-.86*inside)*(vec3(.001,.061,.126)+wash*vec3(.003,.051,.096));
     veil+=upright*.13*(1.-veil);
   #endif
   col=mix(col,haze,veil);

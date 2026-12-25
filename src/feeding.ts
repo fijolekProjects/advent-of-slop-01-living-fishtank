@@ -54,7 +54,7 @@ function particles() {
     drift.x+=.22*sin(seconds*1.7+id)+.17*batch;
     drift.y+=.21*sin(4.*delay+batch+seconds*.74);
     drift.y=.28-abs(.28-drift.y)+.07*sin(id);
-    vec3 throat=vec3(-.02,-.31,.24*sin(a));
+    vec3 throat=vec3(.03,-.39,.31+.24*sin(a));
     // Incoming krill drift independently until caught by the inflow.
     drift.x+=.6*(1.-age)*cos(batch*2.)-.22*seconds*.14;
     drift.y+=.32*(.35-age);
