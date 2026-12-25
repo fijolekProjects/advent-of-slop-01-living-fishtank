@@ -18,6 +18,7 @@ export const feeding = {
   jaw: { value: 0 },
   vent: { value: 0 },
   upright: { value: 0 },
+  flex: { value: 0 },
   strength: { value: 0 },
   seconds: { value: 0 },
   flow: { value: 0 },
@@ -61,7 +62,12 @@ export const backdrop = new T.Mesh(
     vec2 offset=(gl_FragCoord.xy/screen-.5-.5*ripple.xy)*vec2(screen.x/screen.y,2.9);
     float radial=length(offset);
     float crest=strength*exp(-radial*9.)*smoothstep(.72,.86,p.y)*(1.-smoothstep(.90,.934,p.y));
-    float ring=sin(radial*196.-seconds*8.+wave*2.7);
+    float ring=0.;
+    if(crest>.003){
+      vec2 chop=texture2D(grain,offset*.28+vec2(.02,-.008)*seconds).rg;
+      float broken=radial*178.-seconds*7.+wave*2.7+chop.r*3.;
+      ring=sin(broken)*(.14+.53*chop.g)+.24*sin(broken*1.63+offset.x*53.);
+    }
     uv.y+=crest*ring*.002;
     vec3 col=texture2D(plate,uv).rgb;
     col+=vec3(.39,.75,.9)*crest*(.07+jaw*.23)*max(0.,ring);
@@ -79,7 +85,7 @@ backdrop.renderOrder = -100;
 // All three meshes face local -X. A travelling wave grows from the spine
 // to the tail. Banking and pitching are applied by the parent transform.
 const vertexShader = `
-uniform float time,phase,turn,jaw,vent,upright;
+uniform float time,phase,turn,jaw,vent,upright,flex;
 varying vec3 world,n,rest;
 varying float variation;
 varying vec2 tex;
@@ -98,8 +104,14 @@ void main(){
     float opening=hinge*(jaw*1.45-.53*upright);
     p.y+=opening*(.58*p.y-.46*lower+.12);
     p.x+=.37*hinge*upright*min(1.,p.z*p.z);
-    p.z*=1.+.055*vent*smoothstep(.08,.15,u)*(1.-smoothstep(.23,.32,u));
-    float twist=-upright*.53*sin(3.55*u);
+    p.z*=1.+.111*vent*smoothstep(.08,.15,u)*(1.-smoothstep(.23,.32,u));
+    // Let the head steer first and carry the bend down the spine.
+    float x=u*2.-1.;
+    p.y+=flex*x*x;
+    normalLocal.x-=normalLocal.y*flex*x*.342;
+    float fin=max(0.,abs(p.z)-1.04);
+    p.y+=upright*fin*(.25*sin(phase*1.16-1.4*fin)+.18*vent);
+    float twist=-upright*(.53*sin(3.55*u)+.27*sin(phase-4.1*u)*u);
     mat2 bank=mat2(cos(twist),-sin(twist),sin(twist),cos(twist));
     p.yz=bank*p.yz;
     normalLocal.yz=bank*normalLocal.yz;
@@ -114,6 +126,11 @@ void main(){
     p.z+=dz;
     p.y+=.075*sin(phase*.54-u*4.)+.08*max(0.,abs(p.z)-1.2)*sin(phase*.56);
     normalLocal.x-=normalLocal.z*slope;
+    float sweep=phase-4.6*u;
+    p.y+=upright*.79*u*u*u*sin(sweep);
+    float tangent=upright*.79*u*u*(3.*sin(sweep)-4.6*u*cos(sweep))/11.7;
+    p.x-=tangent*p.y;
+    normalLocal.x-=normalLocal.y*tangent;
   #endif
   #ifdef MANTA
     float span=abs(p.z);
@@ -221,6 +238,12 @@ void main(){
   #endif
   #ifdef MANTA
     veil+=.045*(1.-veil);
+  #endif
+  #ifdef SHARK
+    // Filter the flank through the same blue light as the gallery plate.
+    float wash=smoothstep(2.,10.,world.y);
+    col+=upright*(vec3(.001,.043,.095)+wash*vec3(.003,.051,.096));
+    veil+=upright*.13*(1.-veil);
   #endif
   col=mix(col,haze,veil);
   gl_FragColor=vec4(col,1.);

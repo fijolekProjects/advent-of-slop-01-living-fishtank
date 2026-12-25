@@ -4,8 +4,13 @@ import { feeding } from './water';
 
 const { smoothstep, lerp, clamp } = T.MathUtils;
 const { sin, cos, atan2 } = Math;
-const cycle = 2.85;
-const duration = cycle * 3;
+const duration = 8.65;
+// Start time, length of the intake, and maximum gape.
+const gulps = [
+  [-0.42, 1.94, 1],
+  [2.28, 1.59, 0.84],
+  [5.49, 2.14, 0.97],
+] as const;
 const angleMix = (a: number, b: number, t: number) => a + t * atan2(sin(b - a), cos(b - a));
 
 // A single cloud. Each seed follows a streamline from the surface to
@@ -15,7 +20,7 @@ function particles() {
   geo.setAttribute(
     'position',
     new T.Float32BufferAttribute(
-      Array.from({ length: 2700 * 3 }, () => Math.random()),
+      Array.from({ length: 3850 * 3 }, () => Math.random()),
       3,
     ),
   );
@@ -38,25 +43,33 @@ function particles() {
    vec3 p=lips;
    float size;
    if(bubble<.5){
-    float u=1.-fract(seed.y+flow*(.83+.34*seed.x));
-    float r=sqrt(seed.z)*(.12+.62*u);
-    float phi=a+u*2.+seconds*.87;
-    p+=vec3(-1.95*u*(1.15-.15*u)+r*.52*cos(phi),.04+.29*sin(3.14*u)-.57*u*u+r*.63*sin(phi),r*cos(phi)+.23*sin(id));
-    p.y-=.32*jaw*(1.-smoothstep(.0,.35,u));
-    p.y=min(p.y,lips.y+.33+.04*sin(id));
+    // Three finite portions drift in. The nearest flecks enter first.
+    float batch=floor(seed.y*3.);
+    float delay=fract(seed.y*3.);
+    float age=flow-batch;
+    float pull=smoothstep(.03+.38*delay,.54+.46*delay,age);
+    float phi=a+.69*seconds+batch*4.+pull*1.7;
+    float r=sqrt(seed.z)*(.39+.46*delay);
+    vec3 drift=vec3(-.25-1.81*delay+r*cos(phi),-.13+.12*sin(phi*2.)+.54*r*sin(phi),r*cos(phi)+.35*sin(id));
+    drift.x+=.22*sin(seconds*1.7+id)+.17*batch;
+    drift.y+=.21*sin(4.*delay+batch+seconds*.74);
+    drift.y=min(drift.y,.31+.042*sin(id));
+    vec3 throat=vec3(-.02,-.31,.24*sin(a));
+    p+=mix(drift,throat,pull*pull);
     angle=.58*sin(phi)+.25*cos(id);
-    size=.025+.054*fract(id*7.);
-    float alpha=smoothstep(.0,.105,u)*(1.-smoothstep(.64,1.,u));
-    color=vec4(mix(vec3(.51,.49,.48),vec3(1.,.89,.75),seed.x),alpha*(.54+.43*sin(id*3.)));
+    size=.022+.048*fract(id*7.);
+    float appear=smoothstep(-1.36,-.02,age+.3*cos(id));
+    float alpha=appear*(1.-smoothstep(.85,1.,pull));
+    color=vec4(mix(vec3(.44,.55,.61),vec3(.99,.88,.72),seed.x),alpha*(.5+.32*sin(id*3.)));
    }else{
     float u=fract(seed.y+seconds*(.31+.15*seed.x));
     float gill=step(.88,seed.z);
     float h=mix(.63,2.38,gill);
     float r=.56+.57*u+.11*cos(id);
-    p+=vec3(r*cos(a)+.58*gill+.12*sin(12.*u+a),.31-h*(1.-u),r*sin(a)+gill*.65);
+    p+=vec3(r*cos(a)+.58*gill+.12*sin(12.*u+a),.31-h*(1.-u),r*sin(a)+gill*(.65+.54*vent));
     angle=a;
     size=.022+.045*fract(id*3.);
-    color=vec4(.8,.95,1.,sin(3.14159*u)*mix(.16+.48*jaw,.1+.48*vent,gill));
+    color=vec4(.8,.95,1.,sin(3.14159*u)*mix(.12+.36*jaw,.04+.72*vent,gill));
    }
    color.a*=strength;
    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -126,17 +139,24 @@ export class SurfaceFeed {
     const leave = smoothstep(t, duration, duration + 6.6);
     const climb = smoothstep(t, -4.8, 0);
     const pitch = climb * (1 - smoothstep(t, duration, duration + 5.9));
-    const beat = t + 0.38 >= duration ? 0 : Math.max(0, t + 0.38) % cycle;
     const strength = smoothstep(t, -1.55, 0) * (1 - smoothstep(t, duration - 0.45, duration + 1.1));
-    const jaw = strength * smoothstep(beat, 0, 0.92) * (1 - smoothstep(beat, 1.31, 1.94));
-    const vent = strength * smoothstep(beat, 1.35, 1.95) * (1 - smoothstep(beat, 2, 2.83));
+    let jaw = 0,
+      vent = 0,
+      flow = 0;
+    for (const [start, length, gape] of gulps) {
+      const u = (t - start) / length;
+      jaw += gape * smoothstep(u, 0, 0.43) * (1 - smoothstep(u, 0.64, 1));
+      vent += smoothstep(u, 0.72, 1.02) * (1 - smoothstep(u, 1.02, 1.43));
+      flow += smoothstep(u, 0.22, 0.93);
+    }
+    feeding.flex.value = sin(Math.PI * climb) * 0.91 - sin(Math.PI * leave) * 1.02;
     feeding.jaw.value = jaw;
     feeding.vent.value = vent;
     feeding.upright.value = pitch;
     feeding.strength.value = strength;
     feeding.seconds.value = t;
     feeding.pixelScale.value = height * camera.projectionMatrix.elements[5]! * 0.5;
-    feeding.flow.value += dt * (0.045 + 0.64 * jaw * jaw);
+    feeding.flow.value = flow;
     this.cloud.visible = strength > 0;
     this.focus.age = Math.max(0, t + 1.45);
     // Join the outbound arc while the return weight is zero. Its
@@ -144,21 +164,23 @@ export class SurfaceFeed {
     if (t <= duration) this.shark.angle = 0.05;
     const depth = -1.05;
     const halfHeight = (26 - depth) / camera.projectionMatrix.elements[5]!;
-    const scale = halfHeight * 0.127;
-    const lean = clamp(camera.aspect * 0.19, 0.195, 0.34) + 0.024 * sin(1.63 * t);
+    const scale = halfHeight * 0.121;
+    const sway = 0.069 * sin(1.38 * t - 0.6) + 0.038 * sin(0.71 * t + 0.4);
+    const room = clamp(camera.aspect, 0.45, 1);
+    const lean = clamp(camera.aspect * 0.19, 0.195, 0.34) + room * sway;
     const top = 2.4 + halfHeight * 1.168;
     this.target.set(
-      0.09 * sin(t),
-      top - 5.85 * scale * cos(lean) + 0.067 * jaw - 0.065 * vent,
-      depth + 0.13 * cos(t),
+      room * (0.21 * sin(t * 0.91) + sway * 3.5),
+      top - 5.85 * scale * cos(lean) + 0.11 * jaw - 0.14 * vent,
+      depth + 0.36 * cos(t * 0.85),
     );
     // Unwrap both bearings before interpolation to avoid a spin at ±pi.
     const bearing = atan2(-1 - this.from.z, this.from.x);
     const approachYaw = angleMix(this.startYaw, bearing, smoothstep(this.approach, 5.6, 8.7));
     const yaw = lerp(this.startYaw, approachYaw, smoothstep(this.age, 0, this.approach * 0.53));
-    const facing = lerp(yaw, angleMix(approachYaw, 0.12, 1) + 0.065 * sin(t * 0.99), climb);
+    const facing = lerp(yaw, angleMix(approachYaw, 0.12, 1) + 0.22 * sin(t * 1.13), climb);
     const tilt = lerp(this.startPitch, lean - Math.PI / 2, climb) + 0.13 * sin(Math.PI * leave);
-    const roll = lerp(this.startRoll, 0.072 + 0.064 * sin(t * 1.33), climb);
+    const roll = lerp(this.startRoll, 0.078 + 0.16 * sin(t * 1.33 + 0.5), climb);
     const out = group.rotation;
     group.rotation.set(
       angleMix(roll, out.x, leave),
