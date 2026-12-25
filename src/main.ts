@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { Creations } from './creations';
+import { studio } from './studio';
 import { Gallery } from './gallery';
 import { animal, backdrop, setView, time, motes } from './water';
 import { Giant, Shoal, type Meal } from './swim';
@@ -8,6 +10,7 @@ const canvas = document.querySelector('canvas')!;
 const hint = document.querySelector('#hint')!;
 const status = document.querySelector('#status')!;
 const scene = new T.Scene();
+const creations = new Creations(scene);
 const camera = new T.PerspectiveCamera(26, 1, 0.1, 80);
 camera.position.set(0, 2.4, 26);
 scene.add(backdrop, motes);
@@ -86,7 +89,9 @@ function drift(dt: number, shoal: Shoal, shark: Giant) {
     temp.y += 0.05 * Math.cos(3 * age + i) - age * 0.073 * Math.sin(i);
     const eaten =
       age > 0.55 &&
-      (temp.distanceToSquared(mouth) < 0.75 || shoal.fish.some((f) => f.p.distanceToSquared(temp) < 0.059));
+      (temp.distanceToSquared(mouth) < 0.75 ||
+        creations.eats(temp) ||
+        shoal.fish.some((f) => f.p.distanceToSquared(temp) < 0.059));
     const size = eaten
       ? 0
       : Math.min(1, Math.max(0, 9 + i * 0.028 - age)) * (0.5 + 0.7 * Math.abs(Math.sin(i)));
@@ -145,6 +150,7 @@ async function start() {
     return new Giant({ ...body, group, pose }, i);
   });
   const gallery = new Gallery(scene);
+  studio(creations);
   let last = performance.now();
   renderer.setAnimationLoop((now) => {
     const dt = Math.max(0, Math.min(0.066, (now - last) / 1000));
@@ -164,6 +170,7 @@ async function start() {
     drift(dt, shoal, giants[0]!);
     giants.forEach((g) => g.update(dt, meal, camera.aspect));
     shoal.update(dt, giants, meal);
+    creations.update(dt, meal, camera.aspect, giants);
     gallery.update(time.value, dt, giants[0]!.body.group.position, meal, camera.aspect);
     renderer.render(scene, camera);
     canvas.dataset.state = meal ? 'feeding' : 'swimming';

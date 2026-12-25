@@ -2,11 +2,13 @@
 
 [Visit the aquarium](https://fijolekprojects.github.io/advent-of-slop-01-living-fishtank/) · [Advent of AI Slop, Day 1](https://advent-of-slop.quesma.com/)
 
-Click or tap the water to drop food. With the aquarium focused, press Enter or Space to feed in the center. Nearby fish break formation and follow the sinking food. When the whale shark passes close enough, it tilts toward the meal.
+Choose **Draw a fish** and sketch with a mouse, pen or finger. Set the head direction to match your drawing, give it an optional name and choose **Release fish**. Only your strokes enter the tank. **My fish** lets you hide, release or delete saved drawings. The collection stays in this browser on this device. Clearing site data removes it.
+
+Click or tap the water to drop food. With the aquarium focused, press Enter or Space to feed in the center. Your drawings turn toward the food and take bites. Nearby fish break formation and follow the sinking food. When the whale shark passes close enough, it tilts toward the meal.
 
 ## How it was made
 
-GPT-6 in Codex generated the Blender scene and built the TypeScript and Three.js simulation. The exact token count was unavailable. Blender Cycles rendered the water, rocks and gallery railing. The visitors are articulated 3D figures. They track the shark, react to feeding, take photos and walk past the glass. The browser animates the animals in 3D with traveling body waves, banking turns, flexible fins, depth haze and moving light. Six schools of fish steer toward their neighbors, avoid larger swimmers and compete for food.
+GPT-6 in Codex generated the Blender scene and built the TypeScript and Three.js simulation. The exact token count was unavailable. Blender Cycles rendered the water, rocks and gallery railing. The visitors are articulated 3D figures. They track the shark, react to feeding, take photos and walk past the glass. The browser animates the animals in 3D with traveling body waves, banking turns, flexible fins, depth haze and moving light. Each drawing becomes a transparent texture on a flexible mesh. Its tail beats faster as the fish accelerates. Six schools of fish steer toward their neighbors, avoid larger swimmers and compete for food.
 
 ## Sources
 
