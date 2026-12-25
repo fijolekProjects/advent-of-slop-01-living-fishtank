@@ -8,13 +8,39 @@ const hint = document.querySelector('#hint')!;
 const status = document.querySelector('#status')!;
 const scene = new T.Scene();
 const camera = new T.PerspectiveCamera(26, 1, 0.1, 80);
-camera.position.set(0, 5, 26);
+camera.position.set(0, 2.4, 26);
 scene.add(backdrop, motes);
 let meal: Meal | undefined;
-const count = 76;
+const count = 108;
 const bits = Array.from({ length: count }, () => new T.Vector3());
-const pellets = new T.InstancedMesh(new T.IcosahedronGeometry(0.034, 1), new T.MeshBasicMaterial(), count);
-const matrix = new T.Matrix4();
+const pellets = new T.InstancedMesh(
+  new T.IcosahedronGeometry(0.026, 0),
+  new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+    varying vec3 color;
+    varying float opacity;
+    void main(){
+      float i=float(gl_InstanceID);
+      vec3 local=position*vec3(.69+.26*sin(i),1.,.51);
+      vec3 p=(instanceMatrix*vec4(local,1.)).xyz;
+      color=mix(vec3(.21,.125,.068),vec3(.72,.54,.32),fract(i*.618))*(.77+.28*normal.y);
+      opacity=(.6+.21*cos(i*17.))*smoothstep(-2.,1.7,p.z);
+      gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+    }`,
+    fragmentShader: `
+    varying vec3 color;
+    varying float opacity;
+    void main(){
+      gl_FragColor=vec4(color,opacity);
+      #include <colorspace_fragment>
+    }`,
+  }),
+  count,
+);
+const matrix = new T.Matrix4(),
+  pelletScale = new T.Vector3();
 const temp = new T.Vector3(),
   mouth = new T.Vector3();
 const ring = new T.Mesh(
@@ -35,11 +61,9 @@ function feed(x: number, y: number) {
   hint.classList.remove('visible');
   ring.position.copy(pos);
   ring.visible = pellets.visible = true;
-  bits.forEach((v, i) => {
-    v.set(Math.random() - 0.5, Math.random() - 0.45, Math.random() - 0.5);
-    pellets.setColorAt(i, new T.Color(i % 3 === 0 ? 0xffb378 : 0xffe6b2));
+  bits.forEach((v) => {
+    v.set((Math.random() + Math.random() - 1) * 0.77, Math.random() - 0.46, Math.random() - 0.5);
   });
-  pellets.instanceColor!.needsUpdate = true;
 }
 function drift(dt: number, shoal: Shoal, shark: Giant) {
   if (!meal) return;
@@ -47,7 +71,7 @@ function drift(dt: number, shoal: Shoal, shark: Giant) {
   const age = (meal.age += dt);
   point.y = Math.max(1.38, point.y - 0.105 * dt);
   ring.scale.setScalar(0.05 + age * 0.95);
-  ring.material.opacity = Math.max(0, 0.82 - age * 1.25);
+  ring.material.opacity = Math.max(0, 0.49 - age * 0.93);
   ring.visible = age < 0.7;
   const body = shark.body.group;
   mouth.set(-5.65, 0, 0).multiplyScalar(body.scale.x).applyQuaternion(body.quaternion).add(body.position);
@@ -58,6 +82,7 @@ function drift(dt: number, shoal: Shoal, shark: Giant) {
       .multiplyScalar(0.16 + Math.min(1.1, age * 1.55) + age * 0.088)
       .add(point);
     temp.x += 0.12 * Math.sin(age * 2 + i);
+    temp.y += 0.05 * Math.cos(3 * age + i) - age * 0.073 * Math.sin(i);
     const eaten =
       age > 0.55 &&
       (temp.distanceToSquared(mouth) < 0.75 || shoal.fish.some((f) => f.p.distanceToSquared(temp) < 0.059));
@@ -65,7 +90,13 @@ function drift(dt: number, shoal: Shoal, shark: Giant) {
       ? 0
       : Math.min(1, Math.max(0, 9 + i * 0.028 - age)) * (0.5 + 0.7 * Math.abs(Math.sin(i)));
     if (!size) v.z = 5;
-    pellets.setMatrixAt(i, matrix.makeScale(size, size, size).setPosition(temp));
+    pellets.setMatrixAt(
+      i,
+      matrix
+        .makeRotationZ(i * 7 + age * 0.9)
+        .scale(pelletScale.setScalar(size))
+        .setPosition(temp),
+    );
   });
   pellets.instanceMatrix.needsUpdate = true;
   if (age > 11.2) {
@@ -84,6 +115,9 @@ async function start() {
     camera.aspect = innerWidth / innerHeight;
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(0.229 * Math.min(1, 2 / camera.aspect)));
     camera.updateProjectionMatrix();
+    // Look up through the gallery window with the same off-axis view as Blender.
+    camera.projectionMatrix.elements[9] = camera.projectionMatrix.elements[5] * 0.1;
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     renderer.setPixelRatio(
       quality * Math.min(1.75, devicePixelRatio, Math.sqrt(3300000 / (innerWidth * innerHeight))),
     );

@@ -16,8 +16,8 @@ export class Giant {
     readonly body: Body,
     readonly id: number,
   ) {
-    this.angle = [-0.018, -0.947, 2.08, -2.27][id]!;
-    this.phase = [0.25, 2.12, 3.28, 1.2][id]!;
+    this.angle = [-0.047, -1.02, 2.57, -2.48][id]!;
+    this.phase = [2.1, 2.97, 3.64, 4.35][id]!;
   }
   update(dt: number, meal: Meal | undefined, aspect: number) {
     const { group, pose } = this.body;
@@ -26,11 +26,12 @@ export class Giant {
     const mobile = clamp(aspect / 1.48, 0.53, 1);
     if (i === 0) {
       const theta = this.angle;
-      const radius = 10.1 * mobile * mobile;
+      const radius = 9.18 * mobile * mobile;
+      const depth = 8.1 * mobile;
       const x = -radius * sin(theta),
-        z = -6.1 + 5.25 * cos(theta) + 3.6 * sin(theta);
+        z = -0.95 + depth * (cos(theta) - 1) + 2.95 * sin(theta);
       const dx = -radius * cos(theta),
-        dz = -5.25 * sin(theta) + 3.6 * cos(theta);
+        dz = -depth * sin(theta) + 2.95 * cos(theta);
       const yaw = Math.atan2(dz, -dx);
       const scale = mobile * 0.968;
       const front = cos(theta) > 0.3;
@@ -42,40 +43,45 @@ export class Giant {
             )
           : 99;
       const interest = meal ? clamp((4.6 - reach) / 3.2, 0, 1) * clamp((10 - meal.age) / 3, 0, 1) : 0;
-      const speed = (0.86 + 0.09 * sin(t * 0.4)) * (1 - 0.81 * interest) * (0.55 + 0.45 * mobile);
+      const speed = (0.74 + 0.08 * sin(t * 0.4)) * (1 - 0.81 * interest) * (0.55 + 0.45 * mobile);
       this.angle += (dt * speed) / Math.max(4.5, Math.hypot(dx, dz));
-      this.phase += dt * (1.46 + 0.2 * speed);
+      this.phase += dt * (1.16 + 0.29 * speed);
       // A whale shark feeds with its mouth up. Limit the tilt to keep the snout underwater.
       const rise = meal ? clamp((meal.point.y - 5.3) / (5.85 * scale), -0.47, 0.71) : 0;
       this.pitch += (interest * rise - this.pitch) * (1 - exp(-dt * 1.25));
       group.scale.setScalar(scale);
-      group.position.set(x, 5.24 + 0.41 * sin(theta * 2 + 0.65) + 0.38 * this.pitch, z);
+      group.position.set(
+        x,
+        5.29 + 0.62 * sin(theta * 2 - 0.2) + 1.18 * (1 - cos(theta)) + 0.38 * this.pitch,
+        z,
+      );
       group.rotation.set(
         0.08 * sin(theta * 2) + 0.04 * sin(t * 0.6),
         yaw,
-        -this.pitch - 0.039 + 0.018 * cos(t * 0.46),
+        -this.pitch - 0.066 + 0.018 * cos(t * 0.46),
         'YZX',
       );
       pose.phase.value = this.phase;
       const curvature =
-        (dx * (-5.25 * cos(theta) - 3.6 * sin(theta)) - dz * radius * sin(theta)) / Math.hypot(dx, dz) ** 3;
-      pose.turn.value = clamp(-curvature, -0.156, 0.156) * scale;
+        (dx * (-depth * cos(theta) - 2.95 * sin(theta)) - dz * radius * sin(theta)) / Math.hypot(dx, dz) ** 3;
+      pose.turn.value = clamp(-curvature * 0.69, -0.082, 0.082) * scale;
     } else {
       const a = this.angle;
-      const rx = [0, 6.25, 8.0, 10.7][i]! * mobile;
-      const center = [0, 1.38, -1.9, 1.87][i]! * mobile;
+      const rx = [0, 6.25, 6.25, 8.7][i]! * mobile;
+      const center = [0, 1.32, -3.54, 3.91][i]! * mobile;
       const depth = [0, 6.15, 4.7, 5.1][i]!;
-      const dir = i === 2 ? -1 : 1;
-      this.angle += (dir * dt * (0.68 + 0.12 * i)) / Math.hypot(rx * cos(a), depth * sin(a));
-      this.phase += dt * (1.35 + 0.19 * i + 0.1 * sin(0.5 * t + i));
+      const dir = i === 3 ? -1 : 1;
+      this.angle += (dir * dt * (0.61 + 0.09 * i)) / Math.hypot(rx * cos(a), depth * sin(a));
+      this.phase += dt * (1.14 + 0.15 * i + 0.1 * sin(0.5 * t + i));
       const yaw = Math.atan2(-depth * sin(a) * dir, rx * cos(a) * dir);
-      const y = [0, 2.96, 3.36, 7.41][i]! + 0.59 * sin(1.7 * a + i * 2.7 - 2.6) + 0.25 * sin(t * 0.38 + i);
-      group.position.set(center - rx * sin(a), y, -2.78 - i * 1.29 + depth * cos(a));
-      group.scale.setScalar([0, 1.34, 1.14, 1.39][i]! * mobile);
+      // Keep the low mantas below the silhouette on the far sweep.
+      const y = [0, 2.95, 4.07, 8.5][i]! + 0.32 * sin(1.7 * a + i * 2.7 - 2.6) + 0.18 * sin(t * 0.38 + i);
+      group.position.set(center - rx * sin(a), y, -2.7 - i * 1.58 + depth * cos(a));
+      group.scale.setScalar([0, 1.4, 1.22, 1.48][i]! * mobile);
       group.rotation.set(
-        0.27 * sin(a * 2 + i) - 0.14 * dir,
+        0.205 * sin(a * 2 + i) - 0.09 * dir,
         yaw,
-        -0.465 * cos(a * 1.32 + i) + 0.065 * sin(this.phase),
+        -(i === 1 ? 0.44 : 0.28) * cos(a * 1.32 + i) + 0.05 * sin(this.phase),
         'YZX',
       );
       pose.phase.value = this.phase;
@@ -110,8 +116,14 @@ export class Shoal {
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     schoolCenters.forEach(([x, y, d, n], school) => {
       for (let j = 0; j < n; j++) {
-        const offset = new V(random(8), random(1.6) + 0.46 * sin(j), random(3.2));
-        const size = (school > 3 ? 0.398 : 0.184) * (1 + Math.random() * 0.86);
+        const lateral = random(8.7);
+        const spread = 0.37 + 0.63 * Math.cos(lateral * 0.36);
+        const offset = new V(
+          lateral,
+          spread * (random(1.64) + random(0.96)) + 0.42 * sin(j),
+          random(5.3) + random(1.65),
+        );
+        const size = (school > 3 ? 0.39 : 0.154) * (0.8 + Math.random() * 1.48);
         this.fish.push({
           yaw: school % 2 ? 0 : PI,
           p: new V(x, y, -d).add(offset),
@@ -131,9 +143,9 @@ export class Shoal {
       const a = t * (0.084 + k * 0.007) + Math.asin(x / 11);
       const u = k % 2 ? PI - 2 * Math.asin(x / 11) + a : a;
       target.set(
-        11 * sin(u) + offset.x,
-        y + 0.68 * sin(u * 3 + offset.x * 0.55) + offset.y,
-        -d + 2.25 * sin(u * 2) + offset.z,
+        11 * sin(u) + offset.x + 0.5 * sin(i * 2.35 + t * 0.81),
+        y + 0.68 * sin(u * 3 + offset.x * 0.55) + offset.y + 0.29 * cos(i + t * 0.83),
+        -d + 2.25 * sin(u * 2 + 0.23 * offset.x) + offset.z + 0.67 * sin(i + u * 5),
       );
       const feeding = meal && meal.age < 9 && (i % 5 === 0 || p.distanceToSquared(meal.point) < 35);
       if (feeding) {
@@ -143,7 +155,7 @@ export class Shoal {
       }
       const speed = feeding ? 3.5 : 0.73 + size * 0.58;
       target.sub(p).multiplyScalar(feeding ? 3.4 : 0.75);
-      if (!feeding) target.x += cos(u);
+      if (!feeding) target.x += cos(u) * (0.82 + 0.22 * sin(t * 0.71 + i));
       target.clampLength(0, speed);
       push.setScalar(0);
       alignment.setScalar(0);
@@ -180,7 +192,7 @@ export class Shoal {
       const turn = Math.atan2(sin(yawError), cos(yawError));
       fish.yaw += clamp(turn, -dt * 5.5, dt * 5.5);
       const pitch = clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -1.15, 1.15);
-      transform.rotation.set(0.17 * sin(i + t * 2) + 0.18 * turn, fish.yaw, pitch, 'YZX');
+      transform.rotation.set(0.42 * sin(i + t * 1.56) + 0.18 * turn, fish.yaw, pitch, 'YZX');
       transform.scale.setScalar(size);
       transform.updateMatrix();
       this.mesh.setMatrixAt(i, transform.matrix);

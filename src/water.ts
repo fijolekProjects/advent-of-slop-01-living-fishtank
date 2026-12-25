@@ -6,7 +6,15 @@ const crop = { value: new T.Vector2() };
 const screen = { value: new T.Vector2() };
 const plate = { value: new T.TextureLoader().load('./kuroshio.webp') };
 plate.value.colorSpace = T.SRGBColorSpace;
-const common = { time, crop, screen, plate };
+// Tiled noise, with the next Z slice in the second channel.
+const bytes = new Uint8Array(256 * 256 * 2);
+for (let i = 0; i < 65536; i++) bytes[2 * i] = Math.random() * 256;
+for (let i = 0; i < 65536; i++) bytes[2 * i + 1] = bytes[2 * ((i + 17 * 256 + 37) % 65536)]!;
+const grain = new T.DataTexture(bytes, 256, 256, T.RGFormat);
+grain.magFilter = grain.minFilter = T.LinearFilter;
+grain.wrapS = grain.wrapT = T.RepeatWrapping;
+grain.needsUpdate = true;
+const common = { time, crop, screen, plate, grain: { value: grain } };
 
 export function setView(w: number, h: number) {
   screen.value.set(w, h);
@@ -15,7 +23,7 @@ export function setView(w: number, h: number) {
 
 const water = `
 uniform float time;
-uniform sampler2D plate;
+uniform sampler2D plate, grain;
 uniform vec2 crop, screen;
 vec2 coord(){return (gl_FragCoord.xy/screen-.5)*crop+.5;}
 float dust(vec2 uv) {return fract(sin(dot(uv,vec2(12.9898,78.233)))*43758.5453)-.5;}
@@ -42,6 +50,7 @@ export const backdrop = new T.Mesh(
     col*=1.+(.05*sin(a+t)+.035*sin(a*2.7-t*.7)+.035*wave*smoothstep(.77,1.,p.y))*smoothstep(.18,.87,p.y);
     gl_FragColor=vec4(col,1.);
     #include <colorspace_fragment>
+    gl_FragColor.rgb+=dust(gl_FragCoord.xy)*.024;
   }`,
   }),
 );
@@ -52,35 +61,49 @@ backdrop.renderOrder = -100;
 // to the tail. Banking and pitching are applied by the parent transform.
 const vertexShader = `
 uniform float time,phase,turn;
-varying vec3 world,n;
+varying vec3 world,n,rest;
+varying float variation;
 varying vec2 tex;
 void main(){
   vec3 p=position;
   vec3 normalLocal=normal;
   tex=uv;
+  rest=position;
+  variation=1.;
   #ifdef SHARK
     float u=clamp(.5+p.x/11.7,0.,1.);
-    float a=phase-6.1*u;
-    float s=.09+1.14*u*u*u;
-    float dz=s*sin(a)+turn*p.x*p.x*.5;
-    float slope=(3.42*u*u*sin(a)-6.1*s*cos(a))/11.7+turn*p.x;
-    p.x-=slope*p.z*.82;
+    float a=phase-5.22*u;
+    float s=.068+.84*u*u*u;
+    // Bend along a circular spine, preserving body length through turns.
+    float arc=turn*p.x;
+    float dz=s*sin(a)+p.x*arc*(.5-arc*arc/24.);
+    float slope=(2.52*u*u*sin(a)-5.22*s*cos(a))/11.7+turn*p.x;
+    p.x=p.x*(1.-arc*arc/6.+arc*arc*arc*arc/120.)-slope*p.z*.87;
+    p.z*=cos(arc);
     p.z+=dz;
     p.y+=.075*sin(phase*.54-u*4.)+.08*max(0.,abs(p.z)-1.2)*sin(phase*.56);
     normalLocal.x-=normalLocal.z*slope;
   #endif
   #ifdef MANTA
     float span=abs(p.z);
-    float a=phase-.64*span-.68*p.x;
-    float amp=.29*span*span;
-    float beat=sin(a);
-    p.y+=amp*beat+.10*span+.11*max(0.,p.x-.45)*sin(phase-3.*p.x);
-    normalLocal.z-=normalLocal.y*sign(p.z)*(.80*span*beat-.74*amp*cos(a)+.10);
-    p.z*=1.-.088*span*beat*beat;
-    p.z+=.08*smoothstep(.5,1.6,p.x)*cos(phase-3.*p.x);
+    // Phase lags at the trailing edge. Integrate the wing angle along
+    // the span instead of pinching the tips toward the body.
+    float wave=phase-.26*p.x;
+    float lift=0.,reach=0.,angle=0.;
+    for(int k=0;k<5;k++){
+      float r=span*(float(k)+.5)/5.;
+      angle=(.06+.54*sin(wave-.86*r))*sin(r*.94);
+      lift+=sin(angle)*span*.2;
+      reach+=cos(angle)*span*.2;
+    }
+    p.y+=lift+.095*max(0.,p.x-.45)*sin(phase-3.*p.x);
+    float slope=sign(p.z)*angle;
+    normalLocal.yz=mat2(cos(slope),-sin(slope),sin(slope),cos(slope))*normalLocal.yz;
+    p.z=sign(p.z)*reach+.075*smoothstep(.5,1.6,p.x)*cos(phase-3.*p.x);
   #endif
   #ifdef SARDINE
     float f=float(gl_InstanceID);
+    variation=.32+.91*fract(f*.61803399);
     float u=p.x+.5;
     p.z+=.15*u*u*sin(time*(9.+mod(f,5.))+f*27.-5.*u);
     p=(instanceMatrix*vec4(p,1.)).xyz;
@@ -95,9 +118,18 @@ const fragmentShader =
   water +
   `
 uniform sampler2D skin;
+float noise3(vec3 p){
+  vec3 i=floor(p),f=fract(p);
+  f=f*f*(3.-2.*f);
+  vec2 st=i.xy+vec2(37.,17.)*i.z+f.xy;
+  vec2 rg=texture2D(grain,(st+.5)/256.).rg;
+  return mix(rg.x,rg.y,f.z)-.5;
+}
+
 uniform vec3 tint;
 varying vec2 tex;
-varying vec3 world,n;
+varying vec3 world,n,rest;
+varying float variation;
 void main(){
   vec2 uv=coord();
   vec3 bg=texture2D(plate,uv).rgb;
@@ -108,29 +140,60 @@ void main(){
   #endif
   vec3 N=normalize(n);
   vec3 eye=normalize(cameraPosition-world);
-  float up=max(0.,dot(N,normalize(vec3(-.32,1.,.28))));
-  vec2 p=world.xz*2.8+world.y*.9;
-  float t=time*.43;
-  float a=sin(p.x+t+sin(2.1*p.y+t))+cos(1.7*p.y-t+cos(p.x+t*.45));
-  float caustic=.35*exp(-5.*a*a)*up;
-  float rim=pow(max(0.,1.-abs(dot(N,eye))),3.);
-  vec3 col=pigment*(.32+up*.96+caustic)*vec3(.155,.79,1.07)+vec3(.001,.006,.014);
-  col+=rim*(.022+.53*up)*vec3(.19,.62,.97);
+  vec3 light=normalize(vec3(-.26,1.,.17));
+  float up=max(0.,dot(N,light));
+  float rim=pow(1.-clamp(abs(dot(N,eye)),0.,1.),3.);
+  vec3 col;
   #ifdef SARDINE
-    col+=vec3(.55,.8,1.)*(.017+pow(max(0.,dot(reflect(-eye,N),normalize(vec3(.12,.75,.65)))),9.)*.58);
+    // A tilted shoal briefly flashes silver, then vanishes into the blue.
+    float flash=pow(max(0.,dot(reflect(-eye,N),normalize(vec3(.12,.65,.82)))),9.);
+    float glint=pow(.5+.5*sin(time*1.77+variation*133.+world.x*.84+world.y),12.);
+    flash+=glint*.76*max(.35,N.z);
+    col=(pigment*(.37+up*.84)+.015+flash*.79)*vec3(.18,.72,.95)*variation;
+  #else
+    float t=time*.36;
+    float blotch=noise3(rest*8.)*.61+noise3(rest*21.)*.48+noise3(rest*58.)*.43;
+    vec3 surface=world+vec3(t*.23,0.,t*.11);
+    vec2 p=surface.xz*3.+surface.y*.78;
+    float a=sin(p.x+t+sin(2.1*p.y+t))+cos(1.7*p.y-t+cos(p.x+t*.45))+noise3(surface*2.7)*.7;
+    float caustic=exp(-6.*a*a)*(.11+up*.58);
+    float shaft=.66+.25*sin(world.x*1.3+t+world.y*.31)+.17*noise3(surface*1.55);
+    float high=pow(up,3.)*shaft;
+    vec3 bounced=vec3(.052,.37,.45)*(.68+.32*abs(N.y));
+    col=pigment*(bounced+vec3(.38,1.03,1.18)*(up*.8+high*.6+caustic));
+    col+=vec3(.045,.38,.55)*(rim*(.04+up*.34)+high*.38);
+    #ifdef SHARK
+      // Pale spots retain contrast in raking light on the flanks.
+      col+=vec3(.16,.33,.31)*smoothstep(.085,.42,pigment.b)*smoothstep(-.4,.15,rest.y)*(.32+.68*up);
+    #endif
+    col=(col+vec3(.0006,.007,.012))*(1.+blotch*.65);
+    #ifdef MANTA
+      // Broad, blue floor bounce follows the changing angle of the wings.
+      float ventral=smoothstep(-.2,.82,-N.y);
+      float wash=.58+.23*sin(world.x*1.8+t*1.35)+.17*noise3(surface*1.65);
+      vec3 blue=vec3(.082,.42,.66);
+      col=col*vec3(.54,.91,1.13)/(1.+col*.94);
+      col+=ventral*pigment*blue*(wash+.25*caustic)*(1.+blotch*.36);
+      col+=ventral*vec3(.003,.019,.036)*rim+vec3(.001,.005,.012);
+    #endif
+    #ifndef PAINT
+      col=mix(col,tint,.64);
+    #endif
   #endif
-  col+=vec3(.008,.113,.19)*pow(up,3.)*(.6+.32*sin(world.x*.97+t));
-  #ifdef SHARK
-    col+=.052*up*vec3(.15,.83,1.)*smoothstep(.2,.8,pigment.b);
+  float dist=max(.0,1.65-world.z);
+  float veil=1.-exp(-dist*.095);
+  vec3 haze=mix(vec3(.002,.089,.215)*(.48+.113*world.y),bg,.62);
+  #ifdef SARDINE
+    veil=.21+.79*smoothstep(-.095,.92,veil);
   #endif
-  float dist=max(.0,1.2-world.z);
-  vec3 haze=vec3(.002,.111,.252)*(.47+.11*world.y)+bg*.29;
-  col=mix(col,haze,1.-exp(-dist*vec3(.17,.064,.066)));
+  #ifdef MANTA
+    veil+=.045*(1.-veil);
+  #endif
+  col=mix(col,haze,veil);
   gl_FragColor=vec4(col,1.);
   #include <colorspace_fragment>
-  gl_FragColor.rgb+=dust(gl_FragCoord.xy)*.017;
+  gl_FragColor.rgb+=dust(gl_FragCoord.xy)*.032;
 }`;
-
 const loader = new GLTFLoader();
 export async function animal(kind: 'shark' | 'manta' | 'sardine') {
   const group = (await loader.loadAsync('./' + kind + '.glb')).scene;
@@ -141,7 +204,12 @@ export async function animal(kind: 'shark' | 'manta' | 'sardine') {
     const mat = o.material as T.MeshStandardMaterial;
     const shader = new T.ShaderMaterial({
       defines: { [kind.toUpperCase()]: 1, ...(mat.map ? { PAINT: 1 } : {}) },
-      uniforms: { ...common, ...pose, skin: { value: mat.map }, tint: { value: mat.color } },
+      uniforms: {
+        ...common,
+        ...pose,
+        skin: { value: mat.map },
+        tint: { value: mat.map ? mat.color : mat.emissive },
+      },
       vertexShader,
       fragmentShader,
       side: T.DoubleSide,
