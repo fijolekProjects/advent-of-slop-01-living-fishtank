@@ -1,32 +1,21 @@
-# My Advent of AI Slop entry
+# Living fishtank
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+[Visit the aquarium](https://fijolekprojects.github.io/advent-of-slop-01-living-fishtank/) · [Advent of AI Slop, Day 1](https://advent-of-slop.quesma.com/)
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+Click or tap the water to drop food. With the aquarium focused, press Enter or Space to feed in the center. Nearby fish break formation and follow the sinking food. When the whale shark passes close enough, it tilts toward the meal.
 
-## Publishing
+## How it was made
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+GPT-6 in Codex generated the Blender scene and built the TypeScript and Three.js simulation. The exact token count was unavailable. Blender Cycles rendered the tank and visitors. The browser animates the animals in 3D with traveling body waves, banking turns, flexible fins, depth haze and moving light. Six schools of fish steer toward their neighbors, avoid larger swimmers and compete for food.
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+## Sources
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+- [Okinawa Churaumi Aquarium’s Kuroshio Sea](https://churaumi.okinawa/sp/en/area/the-kuroshio/kuroshio/) inspired the gallery and tank. The scene is an artistic interpretation.
+- [Mint whale shark](https://mint.gg/free-3d-models/whale-shark) (CC0), adapted with custom markings, eyes and gills.
+- [Tevy manta ray](https://tevy.dev/models/manta-ray) (CC0), adapted with baked materials and flexible wings.
+- [Mint sardine](https://mint.gg/free-3d-models/sardine-fish) (CC0), simplified for instanced rendering.
+- [Advent of AI Slop template](https://github.com/QuesmaOrg/advent-of-slop-template) provides the badge and publishing workflow.
 
-## More
+## Development
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
-
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
-
-```sh
-pnpm install
-pnpm dev      # http://localhost:5173/
-pnpm build
-```
+Use the Node version in `.nvmrc` and pnpm. Run `pnpm install`, then `pnpm dev`. Run `pnpm build` to typecheck and bundle the site. Pushes to `main` deploy through GitHub Actions. A WebGL 2 browser is required.

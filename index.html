@@ -3,11 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>My Advent of AI Slop entry</title>
-    <meta name="description" content="Made for Advent of AI Slop, December 2026." />
+    <link rel="icon" href="./icon.svg" />
+    <title>Living fishtank · Kuroshio Sea</title>
+    <meta
+      name="description"
+      content="Watch a whale shark and manta rays glide through a 3D aquarium inspired by Okinawa’s Kuroshio Sea. Click or tap the water to feed the fish."
+    />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="My Advent of AI Slop entry" />
-    <meta property="og:description" content="Made for Advent of AI Slop, December 2026." />
+    <meta property="og:title" content="Living fishtank · Kuroshio Sea" />
+    <meta
+      property="og:description"
+      content="Watch a whale shark and manta rays glide through a 3D aquarium inspired by Okinawa’s Kuroshio Sea. Click or tap the water to feed the fish."
+    />
     <meta property="og:url" content="%VITE_SITE_URL%/" />
     <meta property="og:image" content="%VITE_SITE_URL%/preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -17,6 +24,64 @@
   <body>
     <!-- day: the day of December this was made for, 1 to 24. name: the title of that day. -->
     <advent-badge day="1" name="Living fishtank"></advent-badge>
-    <main id="app"></main>
+    <main id="app">
+      <canvas
+        tabindex="0"
+        aria-label="Kuroshio Sea aquarium. Click or tap the water to feed the fish, or press Enter to feed in the center."
+      ></canvas>
+      <span id="hint">Click to feed</span>
+      <span id="status" role="status"></span>
+    </main>
+    <style>
+      html,
+      body,
+      main,
+      canvas {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        display: block;
+      }
+      body {
+        background: #001125;
+        color: #fff;
+        font: 14px system-ui;
+      }
+      canvas {
+        touch-action: manipulation;
+        cursor: crosshair;
+      }
+      #hint,
+      #status {
+        position: fixed;
+        left: 1.2rem;
+        top: 0.7rem;
+        pointer-events: none;
+        text-shadow: 0 1px 5px #002;
+        letter-spacing: 0.04em;
+      }
+      #hint {
+        opacity: 0;
+        transition: opacity 1s;
+        font-size: 13px;
+      }
+      #hint.visible {
+        opacity: 0.91;
+      }
+      #status {
+        top: 48%;
+        right: 1.2rem;
+        text-align: center;
+      }
+      @media (max-width: 680px) {
+        #hint {
+          top: 3rem;
+          left: 0;
+          right: 0;
+          text-align: center;
+        }
+      }
+    </style>
   </body>
 </html>
