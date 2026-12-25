@@ -570,14 +570,7 @@ main > canvas {
   font-size: 13px;
   line-height: 1.55;
   color: #d4e9f2;
-  margin: 0 15px 9px;
-}
-#exhibit a {
-  display: inline-block;
   margin: 0 15px 14px;
-  color: #8af3d9;
-  font-size: 13px;
-  text-underline-offset: 3px;
 }
 @media (max-width: 1110px) {
   #exhibit {
