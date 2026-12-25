@@ -31,8 +31,8 @@ function particles() {
       transparent: true,
       depthWrite: false,
       vertexShader: `
-  uniform float seconds,flow,jaw,vent,strength,pixelScale;
-  uniform vec3 lips;
+  uniform float seconds,jaw,vent,strength,pixelScale;
+  uniform vec3 lips,portion;
   varying vec4 color;
   varying float angle,bubble;
   void main(){
@@ -46,19 +46,25 @@ function particles() {
     // Three finite portions drift in. The nearest flecks enter first.
     float batch=floor(seed.y*3.);
     float delay=fract(seed.y*3.);
-    float age=flow-batch;
-    float pull=smoothstep(.03+.38*delay,.54+.46*delay,age);
+    float age=portion[int(batch)];
+    float pull=smoothstep(.16+.27*delay,.58+.28*delay,age);
     float phi=a+.69*seconds+batch*4.+pull*1.7;
-    float r=sqrt(seed.z)*(.39+.46*delay);
-    vec3 drift=vec3(-.25-1.81*delay+r*cos(phi),-.13+.12*sin(phi*2.)+.54*r*sin(phi),r*cos(phi)+.35*sin(id));
+    float r=sqrt(seed.z)*(.78+.63*delay);
+    vec3 drift=vec3(-.32-2.21*delay+r*cos(phi),-.45+.19*sin(phi*2.)+.91*r*sin(phi),r*cos(phi)+.35*sin(id));
     drift.x+=.22*sin(seconds*1.7+id)+.17*batch;
     drift.y+=.21*sin(4.*delay+batch+seconds*.74);
-    drift.y=min(drift.y,.31+.042*sin(id));
+    drift.y=.28-abs(.28-drift.y)+.07*sin(id);
     vec3 throat=vec3(-.02,-.31,.24*sin(a));
-    p+=mix(drift,throat,pull*pull);
+    // Incoming krill drift independently until caught by the inflow.
+    drift.x+=.6*(1.-age)*cos(batch*2.)-.22*seconds*.14;
+    drift.y+=.32*(.35-age);
+    drift.x-=.62*(lips.x+1.4);
+    vec3 stream=mix(drift,throat,pull);
+    stream.y+=.22*sin(pull*3.14159);
+    p+=stream;
     angle=.58*sin(phi)+.25*cos(id);
-    size=.022+.048*fract(id*7.);
-    float appear=smoothstep(-1.36,-.02,age+.3*cos(id));
+    size=.025+.052*fract(id*7.);
+    float appear=smoothstep(-.55,.18,age+.19*cos(id));
     float alpha=appear*(1.-smoothstep(.85,1.,pull));
     color=vec4(mix(vec3(.44,.55,.61),vec3(.99,.88,.72),seed.x),alpha*(.5+.32*sin(id*3.)));
    }else{
@@ -69,7 +75,7 @@ function particles() {
     p+=vec3(r*cos(a)+.58*gill+.12*sin(12.*u+a),.31-h*(1.-u),r*sin(a)+gill*(.65+.54*vent));
     angle=a;
     size=.022+.045*fract(id*3.);
-    color=vec4(.8,.95,1.,sin(3.14159*u)*mix(.12+.36*jaw,.04+.72*vent,gill));
+    color=vec4(.8,.95,1.,sin(3.14159*u)*mix(.05+.23*jaw,.02+.45*vent,gill));
    }
    color.a*=strength;
    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -119,7 +125,7 @@ export class SurfaceFeed {
       this.button.disabled = true;
       this.label.textContent = 'Feeding…';
       this.age = 0;
-      feeding.flow.value = 0;
+
       this.from.copy(group.position);
       this.startYaw = group.rotation.y;
       this.startPitch = group.rotation.z;
@@ -142,12 +148,13 @@ export class SurfaceFeed {
     const strength = smoothstep(t, -1.55, 0) * (1 - smoothstep(t, duration - 0.45, duration + 1.1));
     let jaw = 0,
       vent = 0,
-      flow = 0;
-    for (const [start, length, gape] of gulps) {
+      swallow = 0;
+    for (const [i, [start, length, gape]] of gulps.entries()) {
       const u = (t - start) / length;
       jaw += gape * smoothstep(u, 0, 0.43) * (1 - smoothstep(u, 0.64, 1));
       vent += smoothstep(u, 0.72, 1.02) * (1 - smoothstep(u, 1.02, 1.43));
-      flow += smoothstep(u, 0.22, 0.93);
+      feeding.portion.value.setComponent(i, u);
+      swallow += gape * smoothstep(u, 0.36, 0.83) * (1 - smoothstep(u, 0.89, 1.35));
     }
     feeding.flex.value = sin(Math.PI * climb) * 0.91 - sin(Math.PI * leave) * 1.02;
     feeding.jaw.value = jaw;
@@ -156,7 +163,7 @@ export class SurfaceFeed {
     feeding.strength.value = strength;
     feeding.seconds.value = t;
     feeding.pixelScale.value = height * camera.projectionMatrix.elements[5]! * 0.5;
-    feeding.flow.value = flow;
+    feeding.swallow.value = swallow;
     this.cloud.visible = strength > 0;
     this.focus.age = Math.max(0, t + 1.45);
     // Join the outbound arc while the return weight is zero. Its
@@ -180,7 +187,7 @@ export class SurfaceFeed {
     const yaw = lerp(this.startYaw, approachYaw, smoothstep(this.age, 0, this.approach * 0.53));
     const facing = lerp(yaw, angleMix(approachYaw, 0.12, 1) + 0.22 * sin(t * 1.13), climb);
     const tilt = lerp(this.startPitch, lean - Math.PI / 2, climb) + 0.13 * sin(Math.PI * leave);
-    const roll = lerp(this.startRoll, 0.078 + 0.16 * sin(t * 1.33 + 0.5), climb);
+    const roll = lerp(this.startRoll, 0.017 + 0.16 * sin(t * 1.33 + 0.5), climb);
     const out = group.rotation;
     group.rotation.set(
       angleMix(roll, out.x, leave),

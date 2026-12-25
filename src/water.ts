@@ -21,7 +21,8 @@ export const feeding = {
   flex: { value: 0 },
   strength: { value: 0 },
   seconds: { value: 0 },
-  flow: { value: 0 },
+  portion: { value: new T.Vector3() },
+  swallow: { value: 0 },
   pixelScale: { value: 1 },
   lips: { value: new T.Vector3() },
   ripple: { value: new T.Vector3() },
@@ -68,9 +69,9 @@ export const backdrop = new T.Mesh(
       float broken=radial*178.-seconds*7.+wave*2.7+chop.r*3.;
       ring=sin(broken)*(.14+.53*chop.g)+.24*sin(broken*1.63+offset.x*53.);
     }
-    uv.y+=crest*ring*.002;
+    uv.y+=crest*ring*.007;
     vec3 col=texture2D(plate,uv).rgb;
-    col+=vec3(.39,.75,.9)*crest*(.07+jaw*.23)*max(0.,ring);
+    col+=vec3(.39,.75,.9)*crest*(.22+jaw*.58)*max(0.,ring);
     float a=uv.x*30.-uv.y*5.;
     col*=1.+(.05*sin(a+t)+.035*sin(a*2.7-t*.7)+.035*wave*smoothstep(.77,1.,p.y))*smoothstep(.18,.87,p.y);
     gl_FragColor=vec4(col,1.);
@@ -85,7 +86,7 @@ backdrop.renderOrder = -100;
 // All three meshes face local -X. A travelling wave grows from the spine
 // to the tail. Banking and pitching are applied by the parent transform.
 const vertexShader = `
-uniform float time,phase,turn,jaw,vent,upright,flex;
+uniform float time,phase,turn,jaw,vent,upright,flex,swallow;
 varying vec3 world,n,rest;
 varying float variation;
 varying vec2 tex;
@@ -99,11 +100,21 @@ void main(){
     float u=clamp(.5+p.x/11.7,0.,1.);
     // The exported shark has separate upper and lower lip surfaces.
     // Taper the displacement behind the hinge so the eyes stay fixed.
-    float hinge=exp(-pow(u/.066,2.));
+    float hinge=1.-smoothstep(.009,.098,u);
     float lower=1.-smoothstep(-.16,.01,p.y);
-    float opening=hinge*(jaw*1.45-.53*upright);
+    float opening=hinge*(jaw*1.33-.39*upright);
     p.y+=opening*(.58*p.y-.46*lower+.12);
-    p.x+=.37*hinge*upright*min(1.,p.z*p.z);
+    // Round the lip and carry the gulp down the underside to the gills.
+    float throat=exp(-pow(abs(u-.115)/.077,2.));
+    float cheek=exp(-pow(abs(u-.045)/.035,2.));
+    p.y-=lower*(.34*swallow*throat+.18*jaw*cheek);
+    p.z*=1.+.14*swallow*throat;
+    // Flatten the rounded front of the broad rostrum in profile.
+    float muzzle=upright*(1.-smoothstep(.02,.112,u));
+    p.x+=muzzle*(.09-.13*(p.x+5.85)+.07*abs(p.y)+.16*p.z*p.z);
+    p.y+=muzzle*.082*tanh(10.*(position.y+.09));
+    p.z*=1.+muzzle*.09;
+    normalLocal.x+=lower*swallow*throat*(u-.115)*9.;
     p.z*=1.+.111*vent*smoothstep(.08,.15,u)*(1.-smoothstep(.23,.32,u));
     // Let the head steer first and carry the bend down the spine.
     float x=u*2.-1.;
@@ -213,6 +224,7 @@ void main(){
     col+=vec3(.045,.38,.55)*(rim*(.04+up*.34)+high*.38);
     #ifdef SHARK
       col+=upright*vec3(.08,.34,.49)*pigment*(.45+.55*abs(N.z));
+      col+=upright*vec3(.22,.48,.56)*smoothstep(.22,.53,pigment.b)*smoothstep(-.28,.13,rest.y);
       // Pale spots retain contrast in raking light on the flanks.
       col+=vec3(.16,.33,.31)*smoothstep(.085,.42,pigment.b)*smoothstep(-.4,.15,rest.y)*(.32+.68*up);
     #endif
@@ -242,7 +254,7 @@ void main(){
   #ifdef SHARK
     // Filter the flank through the same blue light as the gallery plate.
     float wash=smoothstep(2.,10.,world.y);
-    col+=upright*(vec3(.001,.043,.095)+wash*vec3(.003,.051,.096));
+    col+=upright*(vec3(.001,.061,.126)+wash*vec3(.003,.051,.096));
     veil+=upright*.13*(1.-veil);
   #endif
   col=mix(col,haze,veil);

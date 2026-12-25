@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { animal, time } from './water';
+import { animal, time, feeding } from './water';
 
 const V = T.Vector3;
 const clamp = T.MathUtils.clamp;
@@ -71,16 +71,20 @@ export class Giant {
       const center = [0, 1.32, -3.54, 3.91][i]! * mobile;
       const depth = [0, 6.15, 4.7, 5.1][i]!;
       const dir = i === 3 ? -1 : 1;
-      this.angle += (dir * dt * (0.61 + 0.09 * i)) / Math.hypot(rx * cos(a), depth * sin(a));
+      // The foreground manta slows and banks deeper as the shark rises.
+      const yieldToShark = i === 1 ? feeding.upright.value : 0;
+      this.angle +=
+        ((1 - 0.68 * yieldToShark) * (dir * dt * (0.61 + 0.09 * i))) /
+        Math.hypot(rx * cos(a), depth * sin(a));
       this.phase += dt * (1.14 + 0.15 * i + 0.1 * sin(0.5 * t + i));
       const yaw = Math.atan2(-depth * sin(a) * dir, rx * cos(a) * dir);
       // Keep the low mantas below the silhouette on the far sweep.
       const y = [0, 2.95, 4.07, 8.5][i]! + 0.32 * sin(1.7 * a + i * 2.7 - 2.6) + 0.18 * sin(t * 0.38 + i);
-      group.position.set(center - rx * sin(a), y, -2.7 - i * 1.58 + depth * cos(a));
+      group.position.set(center - rx * sin(a), y, -2.7 - i * 1.58 + depth * cos(a) - 3.4 * yieldToShark);
       group.scale.setScalar([0, 1.4, 1.22, 1.48][i]! * mobile);
       group.rotation.set(
         0.205 * sin(a * 2 + i) - 0.09 * dir,
-        yaw,
+        yaw - 0.42 * yieldToShark,
         -(i === 1 ? 0.44 : 0.28) * cos(a * 1.32 + i) + 0.05 * sin(this.phase),
         'YZX',
       );
@@ -137,6 +141,7 @@ export class Shoal {
   }
   update(dt: number, giants: Giant[], meal?: Meal) {
     const t = time.value;
+    const surface = feeding.upright.value;
     this.fish.forEach((fish, i) => {
       const { p, v, size, school: k, offset } = fish;
       const [x, y, d] = schoolCenters[k]!;
@@ -147,6 +152,17 @@ export class Shoal {
         y + 0.68 * sin(u * 3 + offset.x * 0.55) + offset.y + 0.29 * cos(i + t * 0.83),
         -d + 2.25 * sin(u * 2 + 0.23 * offset.x) + offset.z + 0.67 * sin(i + u * 5),
       );
+      // Part of the upper school follows the krill from below.
+      if (surface > 0 && k === 0 && i % 4 !== 0) {
+        target.lerp(
+          delta.set(
+            -3.9 + offset.x * 0.59 + 0.65 * sin(t * 1.14 + i),
+            8.65 + offset.y * 0.83 + 0.37 * cos(t + i),
+            -3 + offset.z * 0.69,
+          ),
+          surface,
+        );
+      }
       const feeding = meal && meal.age < 9 && (i % 5 === 0 || p.distanceToSquared(meal.point) < 35);
       if (feeding) {
         const orbit = i * 4.74 + t * (1.4 + 0.23 * sin(i));
